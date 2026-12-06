@@ -172,17 +172,12 @@ if [[ "${ALLOW_SETUP_DIR:-0}" != "1" ]]; then
   esac
 fi
 
-# Rootless Docker maps the host uid to container root, so a non-root container
-# user loses access to the bind mount. Podman uses keep-id instead.
-UID_ARG="$(id -u):$(id -g)"
+# Run as container root. Under rootless Docker/Podman this maps to the host
+# user, so bind mounts stay accessible and apt can write the image.
+UID_ARG="0:0"
 PODMAN=0
 if docker --version 2>/dev/null | grep -qi podman; then
   PODMAN=1
-else
-  security_opts="$(docker info --format '{{json .SecurityOptions}}' 2>/dev/null || true)"
-  case "$security_opts" in
-    *rootless*) UID_ARG="0:0" ;;
-  esac
 fi
 
 # State is a plain host directory, mounted as the container's home.
@@ -321,8 +316,6 @@ args=(
   # A host bind, not a tmpfs: Docker mounts tmpfs noexec, and Bun dlopens a
   # library from /tmp at startup.
   -v "$SCRATCH_DIR:/tmp"
-  --cap-drop ALL
-  --security-opt no-new-privileges
   --pids-limit "$PIDS"
   --memory "$MEMORY"
   -v "$TARGET:/workspace"
@@ -344,9 +337,9 @@ if [[ -n "${CPUS:-}" ]]; then
   args+=(--cpus "$CPUS")
 fi
 
-# Podman on Fedora: keep the host UID and disable SELinux labeling.
+# Podman on Fedora needs SELinux labeling disabled for these bind mounts.
 if (( PODMAN )); then
-  args+=(--userns=keep-id --security-opt label=disable)
+  args+=(--security-opt label=disable)
 fi
 
 # Keep the TUI working, but still allow scripting without a terminal.

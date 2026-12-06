@@ -38,7 +38,7 @@ fails on a UID/GID collision, build without the `--build-arg` flags.
 
 | File | Purpose |
 | --- | --- |
-| `Dockerfile` | V2 OpenCode binary + Debian tools (`git`, `bash`, `ssh`, `gh`, `bun`), non-root user |
+| `Dockerfile` | V2 OpenCode binary + Debian tools (`git`, `bash`, `ssh`, `gh`, `bun`) |
 | `build.sh` | Resolves the latest V2 release and builds the image |
 | `run-latest.sh` | Builds the latest V2 image, then runs `run.sh` |
 | `run.sh` | Builds the `docker run` invocation; TUI and `--web` modes |
@@ -294,10 +294,10 @@ Everything else is the image. Your host home, `~/.config/opencode`,
 so provider keys and `OPENCODE_PASSWORD` are readable by the agent via `env`,
 on top of the DB in `state/`.
 
-Hardening: `--cap-drop ALL`,
-`--security-opt no-new-privileges`, pids and memory limits, no new privileges,
-and a non-root user where Docker's UID mapping allows it. Change the limits with
-`OPENCODE_MEMORY`, `OPENCODE_PIDS`, and optionally `OPENCODE_CPUS` in `.env`.
+Pids and memory limits. The container runs as root inside; under rootless
+Docker/Podman that maps to your host user. This is what lets `apt-get install`
+work at runtime. Change the limits with `OPENCODE_MEMORY`, `OPENCODE_PIDS`, and
+optionally `OPENCODE_CPUS` in `.env`.
 
 Project configuration is loaded normally: a repository's `opencode.json`,
 `.opencode/`, plugins, MCP servers, custom `shell`, and agent definitions
