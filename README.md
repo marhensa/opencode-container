@@ -359,11 +359,13 @@ library from `/tmp`, and Docker mounts tmpfs `noexec`. That is why `run.sh`
 bind-mounts `state/tmp` at `/tmp` instead of using a tmpfs. The same failure
 returns if the setup folder itself is on a `noexec` filesystem. Keep the bind.
 
-**`EACCES` writing `/workspace` or `/home/dev`** — UID mapping. Under
-rootless Docker the host user maps to container root, so `run.sh` detects
-rootless and runs the container as `0:0` automatically. On Docker Desktop the
-host UID is used. If you built manually without `--build-arg UID/GID`,
-`/home/dev` may not be writable; rebuild with `./build.sh`.
+**`EACCES` writing `/workspace` or `/home/dev`** — the container runs as
+container root and relies on rootless mapping to your host user. If the mount
+is owned by a different UID, fix ownership:
+
+```sh
+sudo chown -R "$(id -u):$(id -g)" state
+```
 
 **`EACCES` on Fedora/RHEL only** — SELinux. Add `:z` to the bind mounts in
 `run.sh`, or set the setup folder's context.
