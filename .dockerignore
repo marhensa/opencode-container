@@ -1,0 +1,8 @@
+.env
+.env.*
+state/
+.git
+*.db
+*.db-wal
+*.db-shm
+*.db-journal

@@ -1,0 +1,8 @@
+.env
+.env.*
+!.env.example
+state/
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
