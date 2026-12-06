@@ -367,8 +367,8 @@ is owned by a different UID, fix ownership:
 sudo chown -R "$(id -u):$(id -g)" state
 ```
 
-**`EACCES` on Fedora/RHEL only** — SELinux. Add `:z` to the bind mounts in
-`run.sh`, or set the setup folder's context.
+**SELinux on Fedora/RHEL** — `run.sh` adds `--security-opt label=disable` when
+the runtime is Podman. No `:z`/`:Z` mount labels are used.
 
 **`host port 8787 is already in use`** — set `OPENCODE_WEB_PORT` in `.env`.
 
