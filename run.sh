@@ -173,12 +173,17 @@ if [[ "${ALLOW_SETUP_DIR:-0}" != "1" ]]; then
 fi
 
 # Rootless Docker maps the host uid to container root, so a non-root container
-# user loses access to the bind mount.
+# user loses access to the bind mount. Podman uses keep-id instead.
 UID_ARG="$(id -u):$(id -g)"
-security_opts="$(docker info --format '{{json .SecurityOptions}}' 2>/dev/null || true)"
-case "$security_opts" in
-  *rootless*) UID_ARG="0:0" ;;
-esac
+PODMAN=0
+if docker --version 2>/dev/null | grep -qi podman; then
+  PODMAN=1
+else
+  security_opts="$(docker info --format '{{json .SecurityOptions}}' 2>/dev/null || true)"
+  case "$security_opts" in
+    *rootless*) UID_ARG="0:0" ;;
+  esac
+fi
 
 # State is a plain host directory, mounted as the container's home.
 STATE_DIR="${STATE_OPT:-$SCRIPT_DIR/state}"
@@ -339,9 +344,9 @@ if [[ -n "${CPUS:-}" ]]; then
   args+=(--cpus "$CPUS")
 fi
 
-# Podman on Fedora needs SELinux labeling disabled for these bind mounts.
-if docker --version 2>/dev/null | grep -qi podman; then
-  args+=(--security-opt label=disable)
+# Podman on Fedora: keep the host UID and disable SELinux labeling.
+if (( PODMAN )); then
+  args+=(--userns=keep-id --security-opt label=disable)
 fi
 
 # Keep the TUI working, but still allow scripting without a terminal.
