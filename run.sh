@@ -339,6 +339,11 @@ if [[ -n "${CPUS:-}" ]]; then
   args+=(--cpus "$CPUS")
 fi
 
+# Podman on Fedora needs SELinux labeling disabled for these bind mounts.
+if docker --version 2>/dev/null | grep -qi podman; then
+  args+=(--security-opt label=disable)
+fi
+
 # Keep the TUI working, but still allow scripting without a terminal.
 if (( ! WEB )) && [[ -t 0 && -t 1 ]]; then
   args+=(-it)
